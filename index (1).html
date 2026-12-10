@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dearly — Write an Online Letter</title>
+  <meta name="description" content="Write a letter online in minutes. Pick a handwriting style, add photos, and send it to someone you love with a single link.">
+  <meta name="theme-color" content="#f8e2eb">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Homemade+Apple&family=Kalam:wght@400;700&family=Nanum+Pen+Script&family=Reenie+Beanie&family=Jost:wght@500;600;700&family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+/* ==========================================================================
+   Dearly — styles
+   Plain CSS, no build step. Theme values are driven by CSS variables that
+   app.js sets via data-* attributes and inline custom properties.
+   ========================================================================== */
+
+:root {
+  --bg: #f8e2eb;
+  --bg-soft: #fdf1f5;
+  --text: #2a2226;
+  --muted: #6f6168;
+  --accent: #b8456f;
+  --accent-ink: #fff;
+  --line: rgba(42, 34, 38, .14);
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(60, 30, 45, .08), 0 12px 32px -12px rgba(60, 30, 45, .28);
+  --display: 'Cormorant Garamond', Georgia, serif;
+  --ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Letter-specific (overridden per letter) */
+  --ink: #1f3a6b;
+  --paper: #fffdf7;
+  --rule: rgba(31, 58, 107, .18);
+  --hand: 'Caveat', cursive;
+  --hand-size: 1.55rem;
+  --lh: 2.1rem;
+}
+
+/* Page background themes */
+body[data-bg="rose"]   { --bg: #f8e2eb; --bg-soft: #fdf1f5; --accent: #b8456f; }
+body[data-bg="sage"]   { --bg: #dfe9dc; --bg-soft: #eef4ec; --accent: #4d7a5a; }
+body[data-bg="sky"]    { --bg: #dce9f5; --bg-soft: #edf4fb; --accent: #3f6fa6; }
+body[data-bg="butter"] { --bg: #f8eecb; --bg-soft: #fcf6e1; --accent: #a8761c; }
+body[data-bg="dusk"]   { --bg: #e4dcf2; --bg-soft: #f1ecf9; --accent: #7255b0; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--ui);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, var(--bg-soft), transparent 60%),
+    var(--bg);
+  line-height: 1.55;
+  transition: background-color .4s ease;
+}
+
+main { flex: 1; outline: none; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: 12px; top: -48px; z-index: 100;
+  background: var(--text); color: #fff; padding: 8px 14px; border-radius: 8px;
+}
+.skip-link:focus { top: 12px; }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Header / footer ---------- */
+.site-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px max(20px, env(safe-area-inset-left)) 16px max(20px, env(safe-area-inset-right));
+  max-width: 1200px; margin: 0 auto; width: 100%;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--display); font-size: 1.6rem; font-weight: 600;
+  color: var(--text); text-decoration: none;
+}
+.brand svg { color: var(--accent); }
+.site-footer {
+  text-align: center; font-size: .82rem; color: var(--muted);
+  padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  appearance: none; border: 1.5px solid transparent; cursor: pointer;
+  font: 500 .95rem/1 var(--ui);
+  padding: 12px 20px; min-height: 44px;
+  border-radius: 999px; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform .15s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.btn:active { transform: translateY(1px) scale(.99); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 18px -8px var(--accent); }
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-ghost { background: rgba(255,255,255,.55); color: var(--text); border-color: var(--line); }
+.btn-ghost:hover { background: rgba(255,255,255,.9); }
+.btn-lg { padding: 16px 32px; font-size: 1.05rem; }
+
+/* ---------- Views ---------- */
+.view[hidden] { display: none; }
+.view { animation: fade-in .35s ease both; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Landing ---------- */
+:root { --head: 'Jost', 'Fredoka', var(--ui); --navy: #2f2b4d; }
+body[data-view="home"] .site-header,
+body[data-view="write"] .site-header,
+body[data-view="envelope"] .site-header,
+body[data-view="send"] .site-header { display: none; }
+
+.hero {
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: clamp(26px, 5vw, 46px); padding: 40px 20px; text-align: center;
+}
+.hero-title {
+  display: grid; align-content: center; min-height: 2.4em; max-width: 14em; margin: 0;
+  font-family: var(--head); font-weight: 600; color: var(--navy); letter-spacing: -.01em;
+  font-size: clamp(2.2rem, 7vw, 4.4rem); line-height: 1.12; text-wrap: balance;
+}
+.caret {
+  display: inline-block; width: .07em; height: .9em; margin-left: .06em; vertical-align: -.08em;
+  background: var(--navy); animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.home-envelope .envelope { width: min(400px, 78vw); animation: bob 5s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-.6deg); } 50% { transform: translateY(-8px) rotate(.6deg); } }
+
+.btn-pill {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 56px;
+  padding: 0 clamp(28px, 5vw, 42px); font: 600 1.25rem var(--head); color: var(--navy); text-decoration: none;
+  background: #eaa9c4; border: 3px solid var(--navy); border-radius: 999px;
+  box-shadow: 0 4px 0 rgba(47, 43, 77, .18); transition: transform .15s ease, box-shadow .15s ease;
+}
+.btn-pill:hover { transform: translateY(-2px) rotate(-1deg); box-shadow: 0 7px 0 rgba(47, 43, 77, .18); }
+.btn-pill:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(47, 43, 77, .18); }
+.btn-pill:focus-visible { outline: 3px solid var(--navy); outline-offset: 4px; }
+
+.home-section { max-width: 780px; margin: 0 auto; padding: clamp(44px, 9vw, 92px) 20px; text-align: center; }
+.home-section h2 {
+  font-family: var(--head); font-weight: 600; color: var(--navy);
+  font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.15; margin: 0 0 28px;
+}
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.steps li {
+  background: #fffdf9; border: 3px solid var(--navy); border-radius: 16px; padding: 24px 22px;
+  text-align: left; box-shadow: 4px 5px 0 rgba(47, 43, 77, .14);
+}
+.steps li:nth-child(odd)  { transform: rotate(-.8deg); }
+.steps li:nth-child(even) { transform: rotate(.8deg); }
+.steps h3 { margin: 14px 0 6px; font: 600 1.25rem var(--head); color: var(--navy); }
+.steps p { margin: 0; color: var(--muted); font-size: .95rem; }
+.step-num {
+  display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: #eaa9c4; color: var(--navy); border: 2.5px solid var(--navy); font: 600 1.1rem var(--head);
+}
+.mailbox { max-width: 32ch; margin: 40px auto 0; font: 500 1.35rem/1.4 var(--head); color: var(--navy); text-wrap: balance; }
+
+.note {
+  position: relative; background: #fffdf7; border: 3px solid var(--navy); border-radius: 6px;
+  padding: clamp(26px, 5vw, 46px) clamp(22px, 5vw, 48px); text-align: left; transform: rotate(-.5deg);
+  box-shadow: 5px 6px 0 rgba(47, 43, 77, .14); margin-bottom: 36px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 33px, rgba(31, 58, 107, .1) 33px, rgba(31, 58, 107, .1) 34px);
+}
+.note h2 { margin-bottom: 20px; }
+.note p { margin: 0 0 1em; font: 400 1.2rem/34px 'Kalam', 'Caveat', cursive; color: #2f3a63; }
+.note p:last-child { margin-bottom: 0; }
+
+/* ---------- Editor layout ---------- */
+.editor {
+  max-width: 1200px; margin: 0 auto; padding: 8px 20px 40px;
+  display: grid; gap: 28px; grid-template-columns: 300px minmax(0, 1fr); align-items: start;
+}
+.panel {
+  background: rgba(255,255,255,.62); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px; display: grid; gap: 18px; position: sticky; top: 12px;
+  max-height: calc(100dvh - 24px); overflow: auto;
+}
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { font-weight: 600; font-size: .85rem; margin-bottom: 8px; padding: 0; }
+.hint { color: var(--muted); font-size: .8rem; font-weight: 400; }
+
+/* Visually hidden radio + styled label */
+.choice input, .swatch input { position: absolute; opacity: 0; pointer-events: none; }
+.choice-grid { display: grid; gap: 8px; grid-template-columns: 1fr; }
+.choice-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.choice-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.choice { position: relative; }
+[hidden] { display: none !important; }
+
+.choice > span {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 12px;
+  border: 1.5px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer;
+  text-align: center; transition: border-color .15s, box-shadow .15s;
+}
+.choice input:checked + span { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.choice input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.choice .font-sample { font-size: 1.35rem; line-height: 1.1; }
+
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.swatch { position: relative; }
+.swatch span {
+  display: block; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+  border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--line);
+}
+.swatch input:checked + span { box-shadow: 0 0 0 3px var(--accent); }
+.swatch input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 3px; }
+
+
+/* ---------- Stage / actions ---------- */
+.stage { min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
+.share-box {
+  margin: 22px auto 0; max-width: 640px; background: rgba(255,255,255,.7);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 16px;
+}
+.share-box label { font-weight: 600; font-size: .9rem; display: block; margin-bottom: 8px; }
+.share-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.share-row input {
+  flex: 1 1 220px; min-width: 0; font: .9rem var(--ui); padding: 12px; min-height: 44px;
+  border: 1.5px solid var(--line); border-radius: 10px; background: #fff;
+}
+.share-box .hint { margin: 10px 0 0; }
+
+/* ---------- The letter itself ---------- */
+.paper-wrap { display: grid; place-items: center; }
+.paper {
+  position: relative; width: 100%; max-width: 680px; margin: 0 auto;
+  background-color: var(--paper); color: var(--ink);
+  border-radius: 6px; box-shadow: var(--shadow);
+  padding: 42px clamp(22px, 6vw, 56px) 40px;
+  font-family: var(--hand); font-size: var(--hand-size); line-height: var(--lh);
+  transform: rotate(-.35deg);
+}
+.paper:focus { outline: none; } /* focused programmatically when the letter opens */
+/* Subtle paper grain */
+.paper::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.5), transparent 30%, rgba(120,90,60,.05));
+}
+.paper[data-paper="lined"] .letter-body {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh) - 1px), var(--rule) calc(var(--lh) - 1px), var(--rule) var(--lh));
+  background-attachment: local;
+}
+.paper[data-paper="grid"] .letter-body {
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh) - 1px), var(--rule) calc(var(--lh) - 1px), var(--rule) var(--lh)),
+    repeating-linear-gradient(to right, transparent 0, transparent calc(var(--lh) - 1px), var(--rule) calc(var(--lh) - 1px), var(--rule) var(--lh));
+  background-attachment: local;
+}
+.paper[data-paper="dotted"] .letter-body {
+  background-image: radial-gradient(circle, var(--rule) 1.2px, transparent 1.6px);
+  background-size: var(--lh) var(--lh);
+  background-attachment: local;
+}
+.paper[data-paper="aged"] { --paper: #f6ecd3; }
+
+.letter-date { text-align: right; font-size: .85em; opacity: .85; min-height: var(--lh); }
+.letter-field, .letter-body {
+  display: block; width: 100%; border: 0; background-color: transparent; color: inherit;
+  font: inherit; line-height: var(--lh); padding: 0; margin: 0; resize: none; outline: none; border-radius: 4px;
+}
+.letter-field::placeholder, .letter-body::placeholder { color: var(--ink); opacity: .38; }
+.letter-field:focus-visible, .letter-body:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 25%, transparent); }
+.letter-body { min-height: calc(var(--lh) * 9); overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.letter-sign { margin-top: var(--lh); display: flex; flex-direction: column; align-items: flex-end; }
+.letter-sign .sign-label { opacity: .75; }
+.letter-sign .letter-field { text-align: right; max-width: 70%; font-size: 1.15em; }
+
+.letter-stamp {
+  position: absolute; top: 16px; left: 16px; width: 54px; height: 62px; display: grid; place-items: center;
+  font-size: 1.6rem; background: #fff; border: 2px dashed color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 3px; transform: rotate(-5deg);
+  display: none;
+}
+.paper[data-stamp]:not([data-stamp=""]) .letter-stamp { display: grid; }
+
+/* Photos float freely above the letter. Positions are set inline by app.js.
+   Sizes inside a photo use cqw so everything scales when it is resized. */
+.photo-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.polaroid {
+  position: absolute; margin: 0; pointer-events: auto; container-type: inline-size;
+  background: #fff; color: var(--ink); border: 2.5px solid #2f2b4d; border-radius: 6px;
+  box-shadow: 4px 5px 0 rgba(47, 43, 77, .16);
+}
+.pol-in { padding: 6cqw 6cqw 3cqw; }
+.tape {
+  position: absolute; top: -5cqw; left: 50%; width: 38cqw; height: 12cqw; z-index: 2;
+  transform: translateX(-50%) rotate(-2deg);
+  background: rgba(196, 186, 226, .78);
+  border-left: 2px dashed rgba(255, 255, 255, .75); border-right: 2px dashed rgba(255, 255, 255, .75);
+}
+.pol-media { position: relative; background: #e9e6e1; border-radius: 3px; overflow: hidden; }
+.pol-media img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+
+.pol-cap, .pol-cap-read {
+  display: block; width: 100%; border: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: clamp(9px, 9cqw, 26px); line-height: 1.3; text-align: center;
+  padding: 4cqw 1cqw 1cqw; outline: none; overflow-wrap: anywhere;
+}
+.pol-cap::placeholder { color: #a9a3b8; opacity: 1; }
+.pol-cap:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 4px; }
+
+/* Editor-only affordances */
+.paper.editing .polaroid { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.paper.editing .polaroid.dragging { cursor: grabbing; box-shadow: 8px 12px 0 rgba(47, 43, 77, .22); }
+.paper.editing .polaroid:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.paper.editing .pol-cap { cursor: text; touch-action: manipulation; }
+.paper.over { outline: 3px dashed var(--accent); outline-offset: 8px; }
+.pol-remove {
+  position: absolute; top: -13px; right: -13px; z-index: 3; width: 28px; height: 28px; padding: 0;
+  border-radius: 50%; border: 2px solid #fff; background: #2f2b4d; color: #fff;
+  font: 1.1rem/1 var(--ui); cursor: pointer;
+}
+.pol-resize {
+  position: absolute; right: -12px; bottom: -12px; z-index: 3; width: 26px; height: 26px;
+  border-radius: 50%; border: 2px solid #fff; background: var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .3); cursor: nwse-resize; touch-action: none;
+}
+/* On devices with a mouse, tuck the handles away until the photo is hovered or focused */
+@media (hover: hover) {
+  .paper.editing .polaroid:not(:hover):not(:focus-within):not(.dragging) .pol-remove,
+  .paper.editing .polaroid:not(:hover):not(:focus-within):not(.dragging) .pol-resize { opacity: 0; }
+}
+
+/* Sidebar drop zone */
+.dropzone {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 18px 12px; text-align: center; cursor: pointer;
+  border: 2px dashed #b4afa6; border-radius: 10px; background: #e9e6e1; color: #74706a;
+  font-size: 1.05rem; line-height: 1.15; transition: background-color .15s, border-color .15s;
+}
+.dropzone svg { width: 40px; height: 40px; opacity: .55; margin-bottom: 4px; }
+.dropzone strong { font-weight: 700; }
+.dropzone u { text-underline-offset: 4px; }
+.dropzone:hover, .dropzone.over { background: #dedad3; border-color: var(--accent); }
+.dropzone:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.hint.tip { margin: 10px 0 0; line-height: 1.45; }
+/* The drop zone inside an empty card fills the photo area and scales with the card */
+.pol-media .dropzone {
+  position: absolute; inset: 0; border-radius: 3px; padding: 4cqw; gap: 1.5cqw;
+  font-size: clamp(9px, 7.5cqw, 22px);
+}
+.pol-media .dropzone svg { width: 22cqw; height: 22cqw; margin-bottom: 1cqw; }
+.pol-media .dropzone strong { font-size: 1.12em; }
+.stage-tip { text-align: center; margin: 14px auto 0; max-width: 46ch; }
+
+/* ---------- Reader ---------- */
+.reader { max-width: 760px; margin: 0 auto; padding: 24px 20px 60px; display: grid; justify-items: center; gap: 28px; }
+.read-mount { width: 100%; }
+.read-mount:not([hidden]) .paper { animation: unfold .9s cubic-bezier(.2,.8,.2,1) both; transform-origin: top center; }
+@keyframes unfold {
+  from { opacity: 0; transform: translateY(40px) scale(.94) rotate(-2deg); }
+  to   { opacity: 1; transform: rotate(-.35deg); }
+}
+/* ---------- Envelope: shared by the customize screen and the reader ----------
+   Layers, back to front: back, card (the letter), front pocket, flap, sticker.
+   In the reader, .opening pops the sticker, swings the flap open and slides the
+   card up; app.js then swaps in the full letter. */
+.envelope {
+  position: relative; display: block; width: min(440px, 92vw); aspect-ratio: 1.6; margin: 0 auto;
+  container-type: inline-size; font-family: 'Kalam', 'Caveat', cursive; color: #2f2b4d;
+}
+button.envelope {
+  border: 0; padding: 0; background: none; cursor: pointer; perspective: 1000px;
+  margin-top: clamp(70px, 14vw, 110px); transition: transform .25s ease, opacity .35s ease;
+}
+button.envelope:not(.opening):hover { transform: translateY(-4px) rotate(-.6deg); }
+button.envelope:focus-visible { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 10px; }
+button.envelope.opening { cursor: default; }
+button.envelope.gone { opacity: 0; transform: translateY(24px) scale(.96); }
+
+.envelope > span { position: absolute; display: block; }
+.env-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.env-back, .env-front { inset: 0; }
+.env-back { z-index: 0; }
+.env-card {
+  z-index: 1; left: 7%; right: 7%; bottom: 5%; height: 88%;
+  border: 3px solid #2f2b4d; border-radius: 3px;
+  background: repeating-linear-gradient(to bottom, #fffdf7 0, #fffdf7 15px, rgba(31, 58, 107, .16) 15px, rgba(31, 58, 107, .16) 16px);
+}
+.env-front { z-index: 2; }
+.env-flap { z-index: 3; left: 0; right: 0; top: 0; height: 52%; transform-origin: top center; }
+.env-seal { z-index: 4; left: 50%; top: 50%; width: 23%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+.env-seal svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 0 rgba(47, 43, 77, .18)); }
+.env-seal.pop { animation: seal-in .38s cubic-bezier(.3, 1.6, .5, 1); }
+
+.env-text {
+  position: absolute; z-index: 4; left: 0; right: 0; bottom: 10%; text-align: center;
+  font-size: 6.4cqw; font-weight: 700; line-height: 1.25;
+}
+.env-input {
+  left: 14%; right: 14%; width: 72%; border: 0; border-bottom: 2px dashed transparent;
+  background: transparent; color: inherit; font-family: inherit; outline: none; padding: 0 0 2px;
+}
+.env-input:hover, .env-input:focus { border-bottom-color: rgba(47, 43, 77, .4); }
+.env-input:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 4px; }
+.env-input::placeholder { color: rgba(47, 43, 77, .4); }
+.env-tap {
+  position: absolute; left: 0; right: 0; top: calc(100% + 16px); text-align: center;
+  font: .75rem var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+}
+
+button.envelope.opening .env-seal { animation: seal-pop .4s ease-out forwards; }
+button.envelope.opening .env-text,
+button.envelope.opening .env-tap  { animation: fade-out .3s ease forwards; }
+button.envelope.opening .env-flap { animation: flap-open .75s .3s cubic-bezier(.4, 0, .2, 1) forwards; }
+button.envelope.opening .env-card { animation: card-rise .85s .95s cubic-bezier(.25, .9, .3, 1) forwards; }
+
+@keyframes seal-in   { from { transform: translate(-50%, -50%) scale(.4) rotate(-14deg); } to { transform: translate(-50%, -50%); } }
+@keyframes seal-pop  { 40% { transform: translate(-50%, -50%) scale(1.25); } 100% { transform: translate(-50%, -50%) scale(0); opacity: 0; } }
+@keyframes fade-out  { to { opacity: 0; } }
+@keyframes flap-open {
+  0%   { transform: rotateX(0);       z-index: 3; }
+  50%  { transform: rotateX(-90deg);  z-index: 3; }
+  51%  { z-index: 0; }
+  100% { transform: rotateX(-180deg); z-index: 0; }
+}
+@keyframes card-rise { to { transform: translateY(-64%); } }
+
+.reader-cta { text-align: center; }
+
+/* ---------- Customize-envelope screen ---------- */
+body[data-view="home"],
+body[data-view="write"],
+body[data-view="envelope"],
+body[data-view="send"] {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0, transparent 67px, rgba(47, 43, 77, .09) 67px, rgba(47, 43, 77, .09) 68px),
+    var(--bg);
+}
+.env-screen { max-width: 760px; margin: 0 auto; padding: 8px 20px 48px; text-align: center; }
+.env-screen h1 {
+  font-family: var(--head); font-weight: 600; color: #2f2b4d; letter-spacing: -.01em;
+  font-size: clamp(2rem, 6.4vw, 3.6rem); line-height: 1.1; margin: 8px 0 clamp(24px, 5vw, 48px);
+}
+.env-hint { margin: 18px 0 0; }
+
+.sticker-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 30px auto 6px; max-width: 640px; }
+.sticker-track {
+  position: relative; display: flex; gap: 14px; flex: 0 1 auto; max-width: 512px; padding: 12px 6px;
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.sticker-track::-webkit-scrollbar { display: none; }
+.sticker {
+  flex: 0 0 auto; width: clamp(68px, 17vw, 110px); aspect-ratio: 1; padding: 0; display: grid; place-items: center; cursor: pointer;
+  border: 3px solid #2f2b4d; border-radius: 16px; background: #fffdf9; scroll-snap-align: start;
+  transition: background-color .15s, transform .15s;
+}
+.sticker:hover { transform: translateY(-2px); }
+.sticker[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 38%, #fff); transform: translateY(-3px); }
+.sticker:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.sticker svg { display: block; width: 72%; height: auto; aspect-ratio: 1; }
+.arrow {
+  flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer;
+  border: 2.5px solid #2f2b4d; border-radius: 12px; background: #fffdf9; color: #2f2b4d;
+}
+.arrow:disabled { opacity: .35; cursor: default; }
+.env-screen .actions { margin-top: 30px; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+  background: var(--text); color: #fff; padding: 12px 20px; border-radius: 999px; font-size: .92rem;
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 50; max-width: 90vw; text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .editor { grid-template-columns: 1fr; }
+  .panel { position: static; max-height: none; }
+  .stage { order: -1; }
+  .choice-grid:not(.cols-2):not(.cols-4) { grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .envelope * { animation-delay: 0s !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .steps li, .paper { transform: none !important; }
+}
+
+@media print {
+  .pol-remove, .pol-resize { display: none !important; }
+  .site-header, .site-footer, .panel, .actions, .share-box, .reader-cta, .toast { display: none !important; }
+  body { background: #fff; }
+  .editor { display: block; padding: 0; }
+  .paper { box-shadow: none; transform: none; }
+}
+
+
+/* ==========================================================================
+   Step screens: back link + step badge, big title, toolbar, stacked letter
+   ========================================================================== */
+.flow-bar {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  max-width: 1200px; margin: 0 auto; padding: 18px max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+}
+.flow-bar[hidden] { display: none; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 6px;
+  font: 600 1.05rem var(--head); color: #5a5575; text-decoration: none;
+}
+.back-link:hover { color: var(--navy); }
+.back-link:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; border-radius: 8px; }
+.step-badge {
+  background: #fffdf9; border: 3px solid var(--navy); border-radius: 18px; padding: 10px 22px 12px;
+  text-align: center; box-shadow: 3px 4px 0 rgba(47, 43, 77, .12);
+}
+.step-badge strong { display: block; font: 600 1.15rem var(--head); color: var(--navy); white-space: nowrap; }
+.dots { display: flex; gap: 14px; justify-content: center; margin-top: 8px; }
+.dots i { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--navy); background: #fff; }
+.dots i.on { background: #eaa9c4; }
+.dots i.done { background: var(--navy); }
+
+.flow-page { max-width: 820px; margin: 0 auto; padding: 0 20px 56px; text-align: center; }
+.flow-title {
+  font: 700 clamp(2.2rem, 7vw, 4.2rem)/1.1 var(--head); color: var(--navy); letter-spacing: -.01em;
+  margin: 6px 0 clamp(20px, 4vw, 36px);
+}
+.flow-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 32px; }
+button.btn-pill { appearance: none; cursor: pointer; }
+.btn-pill:disabled {
+  background: #eec6d6; color: #8f879f; border-color: #a29bb4; box-shadow: none; cursor: not-allowed; transform: none;
+}
+.link-btn {
+  background: none; border: 0; padding: 10px; min-height: 44px; cursor: pointer; color: #5a5575;
+  font: 600 .95rem var(--head); text-decoration: underline; text-underline-offset: 4px;
+}
+.link-btn:hover { color: var(--navy); }
+
+/* Toolbar + popovers */
+.toolbar-wrap { position: relative; max-width: 760px; margin: 0 auto 26px; }
+.toolbar { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.tool {
+  min-width: 52px; height: 50px; padding: 0 16px; display: inline-grid; place-items: center; cursor: pointer;
+  background: #fffdf9; color: var(--navy); border: 3px solid var(--navy); border-radius: 14px;
+  font: 600 1.05rem var(--head); transition: transform .12s ease, background-color .12s ease;
+}
+.tool svg { width: 24px; height: 24px; display: block; }
+.tool:hover { transform: translateY(-2px) rotate(-1deg); }
+.tool[aria-expanded="true"] { background: #f4d3e0; }
+.tool:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.popover {
+  position: absolute; right: 0; top: calc(100% + 12px); z-index: 20; width: min(390px, 92vw);
+  max-height: min(70vh, 540px); overflow: auto; text-align: left; display: grid; gap: 16px;
+  background: #fffdf9; border: 3px solid var(--navy); border-radius: 16px; padding: 16px;
+  box-shadow: 5px 6px 0 rgba(47, 43, 77, .16);
+}
+.popover h2 { font: 600 1.1rem var(--head); margin: 0; color: var(--navy); }
+.popover legend { font: 600 .9rem var(--head); color: var(--navy); }
+.choice-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.choice svg { display: block; width: 30px; height: 30px; }
+.tpl-list { display: grid; gap: 8px; }
+.tpl {
+  text-align: left; padding: 12px 14px; cursor: pointer; background: #fff; color: var(--navy);
+  border: 2px solid var(--navy); border-radius: 12px; font: 500 1rem var(--head);
+}
+.tpl:hover { background: #f9e4ed; }
+.tpl:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+
+/* The letter: landscape card, a second sheet peeking out behind it, sticker top right */
+.paper {
+  max-width: 760px; text-align: left; border: 3px solid var(--navy);
+  box-shadow: 20px 24px 0 0 var(--paper), 20px 24px 0 3px var(--navy);
+}
+.letter-date { text-align: left; font-size: .75em; opacity: .65; }
+.letter-stamp {
+  top: 16px; left: auto; right: 22px; width: 68px; height: 68px;
+  background: none; border: 0; border-radius: 0; transform: rotate(5deg);
+}
+.letter-stamp svg { display: block; width: 100%; height: 100%; }
+
+@media (max-width: 560px) {
+  .step-badge { padding: 8px 14px 10px; }
+  .step-badge strong { font-size: 1rem; }
+  .paper { box-shadow: 10px 12px 0 0 var(--paper), 10px 12px 0 3px var(--navy); }
+}
+
+/* keep the hint clear of the sheet peeking out behind the letter */
+#view-write .stage-tip { margin-top: 46px; }
+@media (max-width: 560px) { #view-write .stage-tip { margin-top: 30px; } }
+
+/* Send step: link box and email box stack neatly */
+#view-send .share-box { text-align: left; }
+#view-send .share-box + .share-box { margin-top: 16px; }
+#view-send .mail-actions { margin-top: 10px; }
+#view-send .mail-actions .btn { text-decoration: none; }
+
+/* Loading states */
+.read-status { margin: 22vh 0 0; font: 600 1.3rem var(--head); color: var(--navy); }
+#send-status { margin: 14px 0 0; }
+
+</style>
+</head>
+<body data-bg="rose">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+        <feTurbulence type="turbulence" baseFrequency="0.012" numOctaves="2" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="#/" aria-label="Dearly home">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m3.5 7 8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>Dearly</span>
+    </a>
+    <nav aria-label="Primary">
+      <a class="btn btn-ghost" href="#/write" id="nav-write">Write a letter</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+
+    <div class="flow-bar" id="flow-bar" hidden>
+      <a class="back-link" id="flow-back" href="#/">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <span>back</span>
+      </a>
+      <div class="step-badge">
+        <strong id="step-label" aria-live="polite">Step 1 of 3 · Write</strong>
+        <span class="dots" id="step-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+    </div>
+
+
+    <!-- ============ LANDING ============ -->
+    <section id="view-home" class="view" hidden aria-labelledby="home-title">
+
+      <div class="hero">
+        <h1 id="home-title" class="hero-title" aria-label="Some things you can’t just text">
+          <span class="typed-wrap" aria-hidden="true"><span id="typed"></span><span class="caret"></span></span>
+        </h1>
+
+        <div class="home-envelope">
+          <div class="envelope static" id="home-envelope" aria-hidden="true"></div>
+        </div>
+
+        <a class="btn-pill" href="#/write">Start your letter</a>
+      </div>
+
+      <section class="home-section" aria-labelledby="how-title">
+        <h2 id="how-title">how it works</h2>
+        <ol class="steps">
+          <li><span class="step-num" aria-hidden="true">1</span><h3>Write your letter</h3><p>Say what you've been meaning to say. No account, no sign-up.</p></li>
+          <li><span class="step-num" aria-hidden="true">2</span><h3>Customize it</h3><p>Pick a handwriting style, add photos, choose a sticker for the envelope.</p></li>
+          <li><span class="step-num" aria-hidden="true">3</span><h3>Send it to a loved one</h3><p>Copy a private link. They open the envelope and read it.</p></li>
+        </ol>
+        <p class="mailbox">Think of this as your digital mailbox to send out digital hugs to the people you love.</p>
+      </section>
+
+      <section class="home-section reason" aria-labelledby="reason-title">
+        <article class="note">
+          <h2 id="reason-title">Don’t wait for a reason.</h2>
+          <p>If we’re being honest, the best things in life happen on random Tuesdays. It’s that 2am call to your best friend, asking if you want to watch the sunrise in 3 hours.</p>
+          <p>Life is far too short to wait for a birthday or a “special occasion” to tell someone how much they mean to you.</p>
+          <p>You never truly know how much your words can change someone’s day. A digital love letter might be exactly what they need right now. &lt;3</p>
+        </article>
+        <a class="btn-pill" href="#/write">Start your letter</a>
+      </section>
+
+    </section>
+
+    <!-- ============ EDITOR ============ -->
+    <section id="view-write" class="view" hidden aria-labelledby="write-title">
+      <div class="flow-page">
+        <h1 id="write-title" class="flow-title">Write Your Letter</h1>
+
+        <div class="toolbar-wrap">
+          <div class="toolbar" role="toolbar" aria-label="Letter tools">
+            <button class="tool" type="button" data-pop="templates" aria-expanded="false" aria-controls="pop-templates">templates</button>
+            <button class="tool" type="button" data-pop="paper" aria-expanded="false" aria-controls="pop-paper" aria-label="Paper, page color and sticker">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+            </button>
+            <button class="tool" type="button" id="btn-add-photo" aria-label="Add a photo">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>
+            </button>
+            <button class="tool" type="button" data-pop="font" aria-expanded="false" aria-controls="pop-font" aria-label="Handwriting and ink">Aa</button>
+          </div>
+
+          <div class="popover" id="pop-templates" role="dialog" aria-label="Letter templates" hidden>
+            <h2>Start from a template</h2>
+            <div class="tpl-list" id="template-list"></div>
+          </div>
+
+          <div class="popover" id="pop-paper" role="dialog" aria-label="Paper, page color and sticker" hidden>
+            <fieldset><legend>Paper</legend><div class="choice-grid cols-3" id="paper-choices"></div></fieldset>
+            <fieldset><legend>Page color</legend><div class="swatches" id="bg-choices"></div></fieldset>
+            <fieldset><legend>Sticker on the letter</legend><div class="choice-grid cols-4" id="stamp-choices"></div></fieldset>
+          </div>
+
+          <div class="popover" id="pop-font" role="dialog" aria-label="Handwriting and ink" hidden>
+            <fieldset><legend>Handwriting</legend><div class="choice-grid cols-2" id="font-choices"></div></fieldset>
+            <fieldset><legend>Ink</legend><div class="swatches" id="ink-choices"></div></fieldset>
+          </div>
+        </div>
+
+        <div id="paper-mount"></div>
+        <p class="hint stage-tip">Tap the image button for a photo card, then drag it anywhere on the letter. Drag the round corner to resize.</p>
+
+        <div class="flow-actions">
+          <button class="btn-pill" id="btn-next" type="button" disabled>Send this letter →</button>
+          <button class="link-btn" id="btn-clear" type="button">start over</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ENVELOPE ============ -->
+    <section id="view-envelope" class="view" hidden aria-labelledby="env-title">
+      <div class="env-screen">
+        <h1 id="env-title">Customize your envelope</h1>
+
+        <div class="envelope static" id="env-preview"></div>
+        <p class="hint env-hint">Tap the writing on the envelope to change who it is for.</p>
+
+        <div class="sticker-row">
+          <button class="arrow" id="stk-prev" type="button" aria-label="Previous stickers">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <div class="sticker-track" id="sticker-track" role="radiogroup" aria-label="Envelope sticker"></div>
+          <button class="arrow" id="stk-next" type="button" aria-label="More stickers">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+
+        <div class="flow-actions">
+          <button class="btn-pill" id="btn-share" type="button">Get my link →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SEND ============ -->
+    <section id="view-send" class="view" hidden aria-labelledby="send-title">
+      <div class="flow-page">
+        <h1 id="send-title" class="flow-title">Send Your Letter</h1>
+
+        <div class="envelope static" id="send-env" aria-hidden="true"></div>
+        <p class="hint" id="send-status" role="status" hidden>Creating your link…</p>
+
+        <div class="share-box" id="share-box" hidden>
+          <label for="share-url">Your letter link</label>
+          <div class="share-row">
+            <input id="share-url" type="text" readonly>
+            <button class="btn btn-primary" id="btn-copy" type="button">Copy</button>
+            <button class="btn btn-ghost" id="btn-native-share" type="button" hidden>Share…</button>
+          </div>
+          <p class="hint" id="share-note"></p>
+        </div>
+
+        <div class="share-box" id="email-box" hidden>
+          <label for="mail-to">Or send it by email</label>
+          <div class="share-row">
+            <input id="mail-to" type="email" inputmode="email" autocomplete="off" placeholder="their@email.com">
+          </div>
+          <div class="share-row mail-actions">
+            <a class="btn btn-primary" id="btn-gmail" href="#" target="_blank" rel="noopener">Open in Gmail</a>
+            <a class="btn btn-ghost" id="btn-mailto" href="#">Email app</a>
+          </div>
+          <p class="hint" id="mail-note"></p>
+        </div>
+
+        <div class="flow-actions">
+          <button class="btn-pill" id="btn-preview" type="button">Preview how it opens</button>
+          <a class="link-btn" href="#/write">edit my letter</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ READER ============ -->
+    <section id="view-read" class="view" hidden aria-label="A letter for you">
+      <div class="reader">
+        <p class="read-status" id="read-status" role="status" hidden>Opening your letter…</p>
+        <button class="envelope" id="envelope" type="button" aria-label="Open the envelope"></button>
+        <div id="read-mount" class="read-mount" hidden></div>
+        <div class="reader-cta" id="reader-cta" hidden>
+          <a class="btn btn-primary" href="#/write">Write one back</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <footer class="site-footer" id="site-footer">Made with care. Letters live inside their links; nothing is stored on a server.</footer>
+
+  <script>
+/* ==========================================================================
+   Dearly — app logic
+   Vanilla JS, no dependencies. A letter is serialised, gzip-compressed and
+   base64url-encoded into the URL hash, so sharing needs no backend.
+   Routes:  #/  (home)   #/write  (editor)   #/l/<payload>  (reader)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* ----------------------------- Options ---------------------------------- */
+  /* ---- Short links (optional) ----------------------------------------------
+     Paste your Supabase project URL and "anon" public key here (see
+     supabase-setup.sql). Photos then live online and a letter link is just a
+     short code. Leave both empty and every link carries the whole letter
+     inside it, which needs no server but gets very long with photos. */
+  const SUPABASE_URL = 'https://tosxpgcifdhcnzgwwebq.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_AP8krjpGLKGaNiw7OpJo-A_NfhizAQZ';
+  const REMOTE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+  const MAX_REMOTE_CHARS = 2500000;   // refuse absurdly big letters before uploading
+
+  const FONTS = [
+    { id: 'caveat',   name: 'Caveat',          css: "'Caveat', cursive",                 size: '1.6rem'  },
+    { id: 'kalam',    name: 'Kalam',           css: "'Kalam', cursive",                  size: '1.3rem'  },
+    { id: 'reenie',   name: 'Reenie Beanie',   css: "'Reenie Beanie', cursive",          size: '1.95rem' },
+    { id: 'nanum',    name: 'Nanum Pen',       css: "'Nanum Pen Script', cursive",       size: '1.95rem' },
+    { id: 'apple',    name: 'Homemade Apple',  css: "'Homemade Apple', cursive",         size: '1.05rem' },
+    { id: 'classic',  name: 'Classic',         css: "'Cormorant Garamond', Georgia, serif", size: '1.5rem' }
+  ];
+  const INKS = [
+    { id: 'blue',     name: 'Midnight blue', value: '#1f3a6b' },
+    { id: 'black',    name: 'Charcoal',      value: '#26221f' },
+    { id: 'burgundy', name: 'Burgundy',      value: '#7a1f3d' },
+    { id: 'forest',   name: 'Forest green',  value: '#1f4d3a' },
+    { id: 'violet',   name: 'Violet',        value: '#53358f' }
+  ];
+  const PAPERS = [
+    { id: 'plain',  name: 'Plain'  },
+    { id: 'lined',  name: 'Lined'  },
+    { id: 'grid',   name: 'Grid'   },
+    { id: 'dotted', name: 'Dotted' },
+    { id: 'aged',   name: 'Aged'   }
+  ];
+  const BGS = [
+    { id: 'rose',   name: 'Rose',   value: '#f8e2eb' },
+    { id: 'sage',   name: 'Sage',   value: '#dfe9dc' },
+    { id: 'sky',    name: 'Sky',    value: '#dce9f5' },
+    { id: 'butter', name: 'Butter', value: '#f8eecb' },
+    { id: 'dusk',   name: 'Dusk',   value: '#e4dcf2' }
+  ];
+  /* Envelope stickers: simple hand-drawn SVGs on a 64x64 grid. The shared outline
+     (dark stroke, round joins) is applied by stickerSvg(). */
+  const petals = (n, shape) => Array.from({ length: n }, (_, i) => shape.replace('ROT', `rotate(${(360 / n) * i} 32 32)`)).join('');
+  const STICKERS = [
+    { id: 'heart', name: 'Heart', svg: '<path d="M32 56C10 41 6 25 14 16c7-7 16-3 18 5 2-8 11-12 18-5 8 9 4 25-18 40z" fill="#c0463a"/>' },
+    { id: 'bear', name: 'Bear', svg:
+      '<circle cx="15" cy="17" r="8" fill="#a87650"/><circle cx="49" cy="17" r="8" fill="#a87650"/>' +
+      '<circle cx="15" cy="17" r="3.4" fill="#e8cfa6" stroke="none"/><circle cx="49" cy="17" r="3.4" fill="#e8cfa6" stroke="none"/>' +
+      '<circle cx="32" cy="35" r="22" fill="#a87650"/><ellipse cx="32" cy="43" rx="9" ry="7" fill="#e8cfa6"/>' +
+      '<ellipse cx="32" cy="40" rx="3.2" ry="2.4" fill="#2f2b4d"/>' +
+      '<circle cx="23.5" cy="31" r="2.3" fill="#2f2b4d" stroke="none"/><circle cx="40.5" cy="31" r="2.3" fill="#2f2b4d" stroke="none"/>' +
+      '<path d="M32 42.5v3M28.5 46.5q3.5 3 7 0" stroke-width="2.2"/>' },
+    { id: 'sunflower', name: 'Sunflower', svg:
+      petals(12, '<ellipse cx="32" cy="13" rx="5" ry="10" transform="ROT" fill="#f6d35c" stroke-width="2.4"/>') +
+      '<circle cx="32" cy="32" r="10" fill="#7a4a2a"/>' +
+      '<g fill="#3b2417" stroke="none"><circle cx="29" cy="29" r="1.3"/><circle cx="35" cy="29.5" r="1.3"/><circle cx="32" cy="33" r="1.3"/><circle cx="28.5" cy="35" r="1.3"/><circle cx="35.5" cy="35.5" r="1.3"/></g>' },
+    { id: 'flower', name: 'Flower', svg:
+      petals(5, '<ellipse cx="32" cy="18" rx="7.5" ry="11" transform="ROT" fill="#f2a6c4"/>') +
+      '<circle cx="32" cy="32" r="6" fill="#f9dc6a"/>' },
+    { id: 'star', name: 'Star', svg: '<polygon points="32,6 39,24 58,25 43,37 48,56 32,45 16,56 21,37 6,25 25,24" fill="#f6d35c"/>' },
+    { id: 'moon', name: 'Moon', svg: '<path d="M40 8C24 10 14 22 14 36c0 14 12 22 26 20 8-1 14-5 17-10-13 2-23-6-23-18 0-8 2-15 6-20z" fill="#f6d35c"/><circle cx="50" cy="16" r="2.6" fill="#f6d35c"/>' },
+    { id: 'cat', name: 'Cat', svg:
+      '<polygon points="12,24 14,6 28,16" fill="#e9a15b"/><polygon points="52,24 50,6 36,16" fill="#e9a15b"/>' +
+      '<circle cx="32" cy="36" r="20" fill="#e9a15b"/>' +
+      '<circle cx="24.5" cy="33" r="2.4" fill="#2f2b4d" stroke="none"/><circle cx="39.5" cy="33" r="2.4" fill="#2f2b4d" stroke="none"/>' +
+      '<polygon points="29.5,39 34.5,39 32,42" fill="#e98aa0" stroke-width="1.8"/>' +
+      '<path d="M32 42q-2 4-6 3M32 42q2 4 6 3M12 40h9M13 46l8-2M52 40h-9M51 46l-8-2" stroke-width="2"/>' },
+    { id: 'butterfly', name: 'Butterfly', svg:
+      '<path d="M32 30C20 6 4 12 8 26c2 8 16 8 24 4z" fill="#8fb8f0"/><path d="M32 30C44 6 60 12 56 26c-2 8-16 8-24 4z" fill="#8fb8f0"/>' +
+      '<path d="M32 34c-10 0-22 6-16 18 6 6 14-6 16-18z" fill="#f2a6c4"/><path d="M32 34c10 0 22 6 16 18-6 6-14-6-16-18z" fill="#f2a6c4"/>' +
+      '<ellipse cx="32" cy="36" rx="3" ry="14" fill="#2f2b4d"/><path d="M31 22q-4-8-8-10M33 22q4-8 8-10" stroke-width="2.4"/>' },
+    { id: 'strawberry', name: 'Strawberry', svg:
+      '<path d="M32 58C12 46 8 28 16 22c8-4 12 0 16 0s8-4 16 0c8 6 4 24-16 36z" fill="#d8483f"/>' +
+      '<path d="M32 22l-10-8 6 2 4-8 4 8 6-2z" fill="#6aa84f"/>' +
+      '<g fill="#fbe9a6" stroke="none"><ellipse cx="24" cy="32" rx="1.6" ry="2.4"/><ellipse cx="34" cy="31" rx="1.6" ry="2.4"/><ellipse cx="42" cy="36" rx="1.6" ry="2.4"/><ellipse cx="28" cy="42" rx="1.6" ry="2.4"/><ellipse cx="37" cy="45" rx="1.6" ry="2.4"/><ellipse cx="32" cy="37" rx="1.6" ry="2.4"/></g>' },
+    { id: 'rainbow', name: 'Rainbow', svg:
+      '<path d="M4 48a28 28 0 0 1 56 0h-9a19 19 0 0 0-38 0z" fill="#e0574a" stroke-width="2.6"/>' +
+      '<path d="M13 48a19 19 0 0 1 38 0h-9a10 10 0 0 0-20 0z" fill="#f6d35c" stroke-width="2.6"/>' +
+      '<path d="M22 48a10 10 0 0 1 20 0z" fill="#7fb4e8" stroke-width="2.6"/>' +
+      '<ellipse cx="9" cy="50" rx="8" ry="5.5" fill="#fff"/><ellipse cx="55" cy="50" rx="8" ry="5.5" fill="#fff"/>' },
+    { id: 'mushroom', name: 'Mushroom', svg:
+      '<path d="M24 34v18c0 6 16 6 16 0V34z" fill="#f6ead0"/><path d="M8 34C8 16 20 8 32 8s24 8 24 26z" fill="#d8483f"/>' +
+      '<g fill="#fff" stroke-width="2"><circle cx="20" cy="24" r="4"/><circle cx="34" cy="17" r="4.5"/><circle cx="46" cy="27" r="3.5"/></g>' },
+    { id: 'sun', name: 'Sun', svg:
+      '<path d="M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M52 12l-6 6M12 52l6-6" stroke-width="3.6"/>' +
+      '<circle cx="32" cy="32" r="14" fill="#f6c844"/>' +
+      '<circle cx="27" cy="30" r="1.8" fill="#2f2b4d" stroke="none"/><circle cx="37" cy="30" r="1.8" fill="#2f2b4d" stroke="none"/>' +
+      '<path d="M26.5 36q5.5 5 11 0" stroke-width="2.2"/><g fill="#f08aa6" stroke="none"><circle cx="23.5" cy="36" r="2.2"/><circle cx="40.5" cy="36" r="2.2"/></g>' }
+  ];
+  const STAMPS = [{ id: '', name: 'None' }, ...STICKERS.map((s) => ({ id: s.id, name: s.name }))];
+
+  /* Starter letters for the "templates" button. Greeting + body only; the
+     person's own name is left alone. */
+  const TEMPLATES = [
+    { name: 'A random “Thinking of you”', to: 'Hey you,', body: 'No special reason. I was walking past something today that reminded me of you, and it made me smile.\n\nI just wanted you to know you crossed my mind, and that I am really glad you exist.' },
+    { name: 'A birthday letter', to: 'Dear birthday star,', body: 'Another year, and honestly the world got lucky to have you for it.\n\nI hope today is full of cake, laughter and people who adore you. Thank you for being exactly who you are.' },
+    { name: 'Mother’s Day', to: 'Dear Mom,', body: 'I do not say it enough, but thank you.\n\nFor the late nights, the packed lunches, the advice I pretended not to hear, and a love that never asked for anything back. I am who I am because of you.' },
+    { name: 'To ur childhood best friends', to: 'Dear partner in crime,', body: 'Remember when our biggest problem was who got the last turn?\n\nSomehow we grew up and the world got louder, but you are still the one I think of when I think of home. Thank you for every memory.' },
+    { name: 'Will You Be My Valentine?', to: 'Dear you,', body: 'I wrote you a letter because a text felt too small.\n\nYou make ordinary days feel like something worth writing about. So, will you be my Valentine?' },
+    { name: 'Missing you', to: 'Dear you,', body: 'It is quiet without you around.\n\nI keep reaching for my phone to tell you small things, then remembering to save them for when we meet. Until then, this letter says it all: I miss you.' },
+    { name: 'Sending a digital hug', to: 'Dear friend,', body: 'Consider this a very big, very warm hug, sent across any distance.\n\nWhatever you are carrying today, you do not have to carry it alone. I am right here.' },
+    { name: 'Memory Time Capsule', to: 'Dear future us,', body: 'If you are reading this, time has passed.\n\nToday we are laughing about small things and making plans we are not sure we will keep. I hope you remember how this felt. I hope you are happy.' }
+  ];
+
+  const MAX_PHOTOS = 40;     // safety cap; the practical limit is link length
+  const PHOTO_MIN_W = 0.12;  // photo width limits, as a fraction of paper width
+  const PHOTO_MAX_W = 0.95;
+  const PHOTO_PX = REMOTE ? 640 : 440;        // longest edge after downscaling
+  const PHOTO_QUALITY = REMOTE ? 0.65 : 0.55;  // JPEG quality
+  const DRAFT_KEY = 'dearly.draft.v1';
+
+  const DEFAULTS = () => ({
+    to: '', body: '', from: '',
+    font: 'caveat', ink: 'blue', paper: 'lined', bg: 'rose', stamp: 'heart',
+    seal: 'heart', env: '',
+    photos: []
+  });
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const byId = (id) => document.getElementById(id);
+  const find = (list, id) => list.find((x) => x.id === id) || list[0];
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const finite = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+
+  /* ------------------------------ State ----------------------------------- */
+  let state = loadDraft();
+
+  function loadDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) return sanitize(JSON.parse(raw));
+    } catch (_) { /* storage can be unavailable; ignore */ }
+    return DEFAULTS();
+  }
+  function saveDraft() {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); } catch (_) { /* ignore */ }
+  }
+
+  /** Coerce untrusted data (from storage or a URL) into a safe letter object. */
+  function sanitize(src) {
+    const d = DEFAULTS();
+    const s = src && typeof src === 'object' ? src : {};
+    const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+    return {
+      to: str(s.to, 120),
+      body: str(s.body, 6000),
+      from: str(s.from, 120),
+      font: FONTS.some((f) => f.id === s.font) ? s.font : d.font,
+      ink: INKS.some((i) => i.id === s.ink) ? s.ink : d.ink,
+      paper: PAPERS.some((p) => p.id === s.paper) ? s.paper : d.paper,
+      bg: BGS.some((b) => b.id === s.bg) ? s.bg : d.bg,
+      stamp: STAMPS.some((x) => x.id === s.stamp) ? s.stamp : d.stamp,
+      seal: STICKERS.some((x) => x.id === s.seal) ? s.seal : d.seal,
+      env: str(s.env, 40),
+      // Only accept our own JPEG data URLs, nothing else ever reaches img.src.
+      photos: (Array.isArray(s.photos) ? s.photos : [])
+        .map((p) => (typeof p === 'string' ? { src: p } : p))
+        .filter((p) => p && typeof p.src === 'string' && (p.src === '' || (p.src.startsWith('data:image/jpeg;base64,') && p.src.length < 400000)))
+        .slice(0, MAX_PHOTOS)
+        .map((p, i) => {
+          const w = clamp(finite(p.w, 0.3), PHOTO_MIN_W, PHOTO_MAX_W);
+          return {
+            src: p.src,
+            cap: typeof p.cap === 'string' ? p.cap.slice(0, 60) : '',
+            w,
+            x: clamp(finite(p.x, 0.06 + (i % 3) * 0.3), 0, 1 - w),
+            y: clamp(finite(p.y, 1.1 + Math.floor(i / 3) * 0.45), 0, 40),
+            r: clamp(finite(p.r, 0), -12, 12),
+            ar: clamp(finite(p.ar, 1), 0.3, 3)
+          };
+        })
+    };
+  }
+
+  /* --------------------------- Encode / decode ---------------------------- */
+  function toB64Url(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function fromB64Url(str) {
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function pack(letter) {
+    const payload = {
+      t: letter.to, b: letter.body, f: letter.from, o: letter.font, i: letter.ink,
+      p: letter.paper, g: letter.bg, s: letter.stamp, k: letter.seal, e: letter.env || defaultEnvText(letter.to), h: letter.photos.filter((x) => x.src).map((x) => [x.src, x.cap, +x.x.toFixed(4), +x.y.toFixed(4), +x.w.toFixed(4), +x.r.toFixed(1), +x.ar.toFixed(3)]),
+      d: new Date().toISOString().slice(0, 10)
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    if ('CompressionStream' in window) {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+      const zipped = new Uint8Array(await new Response(stream).arrayBuffer());
+      return 'g' + toB64Url(zipped);
+    }
+    return 'p' + toB64Url(bytes);
+  }
+
+  async function unpack(token) {
+    const kind = token[0];
+    let bytes = fromB64Url(token.slice(1));
+    if (kind === 'g') {
+      if (!('DecompressionStream' in window)) throw new Error('This browser cannot open compressed letters.');
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else if (kind !== 'p') {
+      throw new Error('Unknown format');
+    }
+    const p = JSON.parse(new TextDecoder().decode(bytes));
+    const letter = sanitize({
+      to: p.t, body: p.b, from: p.f, font: p.o, ink: p.i, paper: p.p, bg: p.g, stamp: p.s, seal: p.k, env: p.e,
+      photos: (Array.isArray(p.h) ? p.h : []).map((x) => (Array.isArray(x) ? { src: x[0], cap: x[1], x: x[2], y: x[3], w: x[4], r: x[5], ar: x[6] } : x))
+    });
+    letter.date = typeof p.d === 'string' ? p.d.slice(0, 10) : '';
+    return letter;
+  }
+
+  /* ------------------------------- Toast ---------------------------------- */
+  let toastTimer;
+  function toast(msg) {
+    const el = byId('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* ------------------------------ The paper ------------------------------- */
+  function formatDate(iso) {
+    const d = iso ? new Date(iso + 'T12:00:00') : new Date();
+    return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  /** Apply fonts, ink, paper and stamp to a paper element. */
+  function styleLetter(paper, s) {
+    const font = find(FONTS, s.font);
+    const ink = find(INKS, s.ink);
+    paper.style.setProperty('--hand', font.css);
+    paper.style.setProperty('--hand-size', font.size);
+    paper.style.setProperty('--ink', ink.value);
+    paper.style.setProperty('--rule', `color-mix(in srgb, ${ink.value} 20%, transparent)`);
+    paper.dataset.paper = s.paper;
+    paper.dataset.stamp = s.stamp;
+    $('.letter-stamp', paper).innerHTML = s.stamp ? stickerSvg(s.stamp) : '';
+  }
+
+  /* ------------------- Photos: free-form placement -------------------
+     Each photo stores x, y and w as fractions of the paper's WIDTH, so the
+     layout scales on any screen, plus a small tilt (r) and its aspect ratio. */
+
+  function layoutPhoto(el, p) {
+    el.style.left = (p.x * 100) + '%';
+    el.style.top = `calc(var(--pw, 680px) * ${p.y})`;
+    el.style.width = (p.w * 100) + '%';
+    el.style.transform = `rotate(${p.r}deg)`;
+  }
+
+  /** Grow the paper so photos placed low on the page are never cut off. */
+  function fitPaper(paper) {
+    let bottom = 0;
+    paper.querySelectorAll('.polaroid').forEach((el) => {
+      bottom = Math.max(bottom, el.offsetTop + el.offsetHeight);
+    });
+    paper.style.minHeight = bottom ? (bottom + 36) + 'px' : '';
+  }
+
+  /** Keep --pw (paper width in px) current so photo positions scale with it. */
+  function watchPaper(paper) {
+    let lastW = -1;
+    const sync = () => {
+      const w = paper.clientWidth;
+      if (!w || w === lastW) return;
+      lastW = w;
+      paper.style.setProperty('--pw', w + 'px');
+      fitPaper(paper);
+    };
+    if ('ResizeObserver' in window) new ResizeObserver(() => requestAnimationFrame(sync)).observe(paper);
+    else { window.addEventListener('resize', sync); requestAnimationFrame(sync); }
+  }
+
+  /** Bring a photo to the front (editor only). */
+  function raise(paper, p) {
+    const i = state.photos.indexOf(p);
+    if (i < 0 || i === state.photos.length - 1) return;
+    state.photos.splice(i, 1);
+    state.photos.push(p);
+    paper.querySelectorAll('.polaroid').forEach((el) => {
+      el.style.zIndex = String(state.photos.indexOf(el._photo) + 1);
+    });
+  }
+
+  function removePhoto(paper, p) {
+    const i = state.photos.indexOf(p);
+    if (i >= 0) state.photos.splice(i, 1);
+    saveDraft();
+    renderPhotos(paper, state.photos, true);
+    byId('btn-add-photo').focus();
+  }
+
+  const ICON = '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="36" height="32" rx="4"/><circle cx="18" cy="19" r="3.5"/><path d="m8 36 11-11 8 8 5-5 9 9"/></svg>';
+
+  /** The "drop a photo / browse files" area shown inside an empty card. */
+  function emptyDropzone(p) {
+    const dz = document.createElement('label');
+    dz.className = 'dropzone';
+    dz.innerHTML = ICON + '<strong>drop a photo</strong><span>or <u>browse files</u></span>';
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.multiple = true;
+    input.addEventListener('change', () => { fillCard(p, Array.from(input.files || [])); input.value = ''; });
+    dz.appendChild(input);
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); dz.classList.add('over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();   // do not let the paper also add these files
+      dz.classList.remove('over');
+      fillCard(p, Array.from((e.dataTransfer && e.dataTransfer.files) || []));
+    });
+    return dz;
+  }
+
+  function makePolaroid(paper, p, idx, editable) {
+    const fig = document.createElement('figure');
+    fig.className = 'polaroid';
+    fig._photo = p;
+    fig.style.zIndex = String(idx + 1);
+    layoutPhoto(fig, p);
+
+    const tape = document.createElement('span');
+    tape.className = 'tape';
+    tape.setAttribute('aria-hidden', 'true');
+
+    const inner = document.createElement('div');
+    inner.className = 'pol-in';
+    const media = document.createElement('div');
+    media.className = 'pol-media';
+    media.style.aspectRatio = String(p.ar);
+    if (p.src) {
+      const img = new Image();
+      img.src = p.src;
+      img.alt = p.cap || `Photo ${idx + 1} included with the letter`;
+      img.draggable = false;
+      media.appendChild(img);
+    } else {
+      media.appendChild(emptyDropzone(p));
+    }
+    inner.appendChild(media);
+    fig.append(tape, inner);
+
+    if (!editable) {
+      if (p.cap) {
+        const cap = document.createElement('figcaption');
+        cap.className = 'pol-cap-read';
+        cap.textContent = p.cap;
+        inner.appendChild(cap);
+      }
+      return fig;
+    }
+
+    /* ---- editor controls ---- */
+    const cap = document.createElement('input');
+    cap.type = 'text';
+    cap.className = 'pol-cap';
+    cap.placeholder = 'add text';
+    cap.maxLength = 60;
+    cap.value = p.cap;
+    cap.disabled = !p.src;
+    cap.autocomplete = 'off';
+    cap.setAttribute('aria-label', `Caption for photo ${idx + 1}`);
+    cap.addEventListener('input', () => { p.cap = cap.value; saveDraft(); });
+    inner.appendChild(cap);
+
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'pol-remove';
+    rm.textContent = '×';
+    rm.setAttribute('aria-label', `Remove photo ${idx + 1}`);
+    rm.addEventListener('click', () => removePhoto(paper, p));
+
+    const handle = document.createElement('span');
+    handle.className = 'pol-resize';
+    handle.setAttribute('aria-hidden', 'true');
+    handle.title = 'Drag to resize';
+
+    fig.append(rm, handle);
+    fig.tabIndex = 0;
+    fig.setAttribute('role', 'group');
+    fig.setAttribute('aria-label', `Photo ${idx + 1}. Drag to move. Arrow keys move, plus and minus resize, Delete removes.`);
+
+    const apply = () => { layoutPhoto(fig, p); fitPaper(paper); };
+
+    // Drag to move. A drag only starts after a few pixels, so a plain click
+    // still reaches the "browse files" link inside an empty card.
+    fig.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest('input[type="text"], button')) return;
+      raise(paper, p);
+      const pw = paper.clientWidth, sx = e.clientX, sy = e.clientY, ox = p.x, oy = p.y;
+      let moved = false;
+      const move = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        if (!moved) {
+          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+          moved = true;
+          fig.classList.add('dragging');
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        }
+        p.x = clamp(ox + (ev.clientX - sx) / pw, 0, 1 - p.w);
+        p.y = clamp(oy + (ev.clientY - sy) / pw, 0, 40);
+        apply();
+      };
+      const end = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+        fig.classList.remove('dragging');
+        if (moved) {
+          saveDraft();
+          // The click that follows a drag must not open the file picker.
+          const swallow = (c) => { c.stopPropagation(); c.preventDefault(); };
+          window.addEventListener('click', swallow, true);
+          setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+        }
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+    });
+
+    // Drag the corner handle to resize
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      raise(paper, p);
+      const pw = paper.clientWidth, sx = e.clientX, ow = p.w;
+      handle.setPointerCapture(e.pointerId);
+      fig.classList.add('dragging');
+      const move = (ev) => {
+        p.w = clamp(ow + (ev.clientX - sx) / pw, PHOTO_MIN_W, Math.min(PHOTO_MAX_W, 1 - p.x));
+        apply();
+      };
+      const end = () => {
+        fig.classList.remove('dragging');
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', end);
+        handle.removeEventListener('pointercancel', end);
+        saveDraft();
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', end);
+      handle.addEventListener('pointercancel', end);
+    });
+
+    // Keyboard: arrows move, + / - resize, Delete removes
+    fig.addEventListener('keydown', (e) => {
+      if (e.target !== fig) return;
+      const s = e.shiftKey ? 0.04 : 0.01;
+      switch (e.key) {
+        case 'ArrowLeft':  p.x = clamp(p.x - s, 0, 1 - p.w); break;
+        case 'ArrowRight': p.x = clamp(p.x + s, 0, 1 - p.w); break;
+        case 'ArrowUp':    p.y = clamp(p.y - s, 0, 40); break;
+        case 'ArrowDown':  p.y = clamp(p.y + s, 0, 40); break;
+        case '+': case '=': p.w = clamp(p.w + 0.02, PHOTO_MIN_W, Math.min(PHOTO_MAX_W, 1 - p.x)); break;
+        case '-': case '_': p.w = clamp(p.w - 0.02, PHOTO_MIN_W, PHOTO_MAX_W); break;
+        case 'Enter': {
+          const input = fig.querySelector('.dropzone input');
+          if (input) { e.preventDefault(); input.click(); }
+          return;
+        }
+        case 'Delete': case 'Backspace': e.preventDefault(); removePhoto(paper, p); return;
+        default: return;
+      }
+      e.preventDefault();
+      apply();
+      saveDraft();
+    });
+
+    return fig;
+  }
+
+  function renderPhotos(paper, photos, editable) {
+    const layer = $('.photo-layer', paper);
+    layer.replaceChildren();
+    photos.forEach((p, i) => {
+      if (!editable && !p.src) return;
+      layer.appendChild(makePolaroid(paper, p, i, editable));
+    });
+    fitPaper(paper);
+  }
+
+  /**
+   * Build the letter DOM. In editable mode the greeting, body and name are
+   * form controls; in read-only mode they are plain text nodes.
+   */
+  function buildPaper(s, editable, dateIso) {
+    const paper = document.createElement('article');
+    paper.className = 'paper';
+    paper.setAttribute('aria-label', 'Letter');
+
+    const stamp = document.createElement('div');
+    stamp.className = 'letter-stamp';
+    stamp.setAttribute('aria-hidden', 'true');
+
+    const date = document.createElement('div');
+    date.className = 'letter-date';
+    date.textContent = formatDate(dateIso);
+
+    const make = (cls, ph, label, tag) => {
+      if (editable) {
+        const el = document.createElement(tag === 'area' ? 'textarea' : 'input');
+        if (tag !== 'area') el.type = 'text';
+        el.className = cls;
+        el.placeholder = ph;
+        el.setAttribute('aria-label', label);
+        el.autocomplete = 'off';
+        el.spellcheck = true;
+        return el;
+      }
+      const el = document.createElement('div');
+      el.className = cls;
+      return el;
+    };
+
+    const to = make('letter-field letter-to', 'Dear Alexander,', 'Greeting, for example Dear Mom', 'input');
+    const body = make('letter-body', 'It’s strange, isn’t it? Some words just need to be written down. Start with whatever you’ve been meaning to say.', 'Letter body', 'area');
+    const from = make('letter-field letter-from', 'Your name', 'Your name', 'input');
+
+    const sign = document.createElement('div');
+    sign.className = 'letter-sign';
+    const signLabel = document.createElement('span');
+    signLabel.className = 'sign-label';
+    signLabel.textContent = 'With love,';
+    sign.append(signLabel, from);
+
+    const photos = document.createElement('div');
+    photos.className = 'photo-layer';
+
+    paper.append(stamp, date, to, body, sign, photos);
+
+    const fill = (el, v) => { if (editable) el.value = v; else el.textContent = v; };
+    fill(to, s.to); fill(body, s.body); fill(from, s.from);
+    if (!editable) {
+      // Keep empty read-only fields from collapsing awkwardly.
+      if (!s.from) sign.hidden = true;
+      if (!s.to) to.hidden = true;
+    }
+
+    styleLetter(paper, s);
+    if (editable) paper.classList.add('editing');
+    renderPhotos(paper, s.photos, editable);
+    watchPaper(paper);
+    return { paper, to, body, from, photos };
+  }
+
+  /* ------------------------------ Editor ---------------------------------- */
+  let editorRefs = null;
+  let editorBound = false;
+
+  function autoGrow(el) {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+
+  function radioGroup(mount, name, items, current, render, onChange) {
+    mount.replaceChildren();
+    items.forEach((item) => {
+      const label = document.createElement('label');
+      label.className = mount.classList.contains('swatches') ? 'swatch' : 'choice';
+      const input = document.createElement('input');
+      input.type = 'radio'; input.name = name; input.value = item.id;
+      input.checked = item.id === current;
+      input.addEventListener('change', () => onChange(item.id));
+      const span = document.createElement('span');
+      render(span, item);
+      label.append(input, span);
+      mount.appendChild(label);
+    });
+  }
+
+  function syncPageBg() { document.body.dataset.bg = state.bg; }
+
+  function refreshEditorStyle() {
+    styleLetter(editorRefs.paper, state);
+    syncPageBg();
+    autoGrow(editorRefs.body);          // font changes alter wrapping
+    saveDraft();
+  }
+
+  /** A good place for a new card: the middle of the part of the letter being viewed. */
+  function spot(paper, w, hFrac) {
+    const rect = paper.getBoundingClientRect();
+    const pw = paper.clientWidth || 680;
+    const k = state.photos.length % 6;                 // fan new cards out a little
+    const mid = (window.innerHeight / 2 - rect.top) / pw;
+    return {
+      x: clamp(0.5 - w / 2 + (k - 2.5) * 0.07, 0, 1 - w),
+      y: clamp(Math.min(mid - hFrac / 2, rect.height / pw - hFrac - 0.03) + (k % 3) * 0.05, 0.02, 40)
+    };
+  }
+  const tilt = () => Math.round((Math.random() * 6 - 3) * 10) / 10;
+
+  /** "Add photo": put a new, empty polaroid card on the letter. */
+  function addCard() {
+    const paper = editorRefs.paper;
+    const w = 0.3, ar = 0.95;
+    const { x, y } = spot(paper, w, w / ar + 0.08);
+    if (state.photos.length >= MAX_PHOTOS) { toast(`That is plenty! The limit is ${MAX_PHOTOS} photos per letter.`); return; }
+    state.photos.push({ src: '', cap: '', w, x, y, r: tilt(), ar });
+    saveDraft();
+    renderPhotos(paper, state.photos, true);
+    const cards = paper.querySelectorAll('.polaroid');
+    cards[cards.length - 1].focus({ preventScroll: true });
+  }
+
+  /** Put an image into an empty card; extra files become new cards. */
+  async function fillCard(p, files) {
+    files = files.filter((f) => f.type.startsWith('image/'));
+    if (!files.length) { toast('Please choose an image file.'); return; }
+    try {
+      const shot = await downscale(files[0]);
+      p.src = shot.src;
+      p.ar = clamp(shot.ar, 0.3, 3);
+    } catch (err) { toast(err.message); return; }
+    saveDraft();
+    renderPhotos(editorRefs.paper, state.photos, true);
+    if (files.length > 1) addFiles(files.slice(1));
+  }
+
+  /**
+   * Add photos as ready-filled cards. With `at` (a drop point, in paper-width
+   * units) they land there; otherwise where the person is looking.
+   */
+  async function addFiles(files, at) {
+    files = files.filter((f) => f.type.startsWith('image/'));
+    if (!files.length) { toast('Please choose an image file.'); return; }
+    const room = MAX_PHOTOS - state.photos.length;
+    if (files.length > room) toast(`That is plenty! The limit is ${MAX_PHOTOS} photos per letter.`);
+    const paper = editorRefs.paper;
+    let n = 0;
+    for (const file of files.slice(0, room)) {
+      let shot;
+      try { shot = await downscale(file); } catch (err) { toast(err.message); continue; }
+      const w = 0.3;
+      const hFrac = w / shot.ar + 0.08;   // photo + caption, in paper-width units
+      let x, y;
+      if (at) {
+        x = at.x - w / 2 + n * 0.04;
+        y = at.y - hFrac / 2 + n * 0.04;
+      } else {
+        ({ x, y } = spot(paper, w, hFrac));
+      }
+      state.photos.push({ src: shot.src, cap: '', w, x: clamp(x, 0, 1 - w), y: clamp(y, 0.02, 40), r: tilt(), ar: clamp(shot.ar, 0.3, 3) });
+      n++;
+    }
+    saveDraft();
+    renderPhotos(paper, state.photos, true);
+  }
+
+  /** Let an element accept dropped image files. */
+  function wireDrop(el, onPaper) {
+    const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+    el.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); el.classList.add('over'); } });
+    el.addEventListener('dragleave', (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove('over'); });
+    el.addEventListener('drop', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      el.classList.remove('over');
+      const files = Array.from(e.dataTransfer.files);
+      if (onPaper) {
+        const r = el.getBoundingClientRect();
+        addFiles(files, { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.width });
+      } else {
+        addFiles(files);
+      }
+    });
+  }
+
+  function downscale(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, PHOTO_PX / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * k));
+        canvas.height = Math.max(1, Math.round(img.height * k));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve({ src: canvas.toDataURL('image/jpeg', PHOTO_QUALITY), ar: canvas.width / canvas.height });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+      img.src = url;
+    });
+  }
+
+  function initEditor() {
+    if (editorRefs) return;
+
+    editorRefs = buildPaper(state, true, '');
+    byId('paper-mount').appendChild(editorRefs.paper);
+    const { to, body, from } = editorRefs;
+
+    to.addEventListener('input', () => { state.to = to.value; saveDraft(); });
+    from.addEventListener('input', () => { state.from = from.value; saveDraft(); });
+    body.addEventListener('input', () => { state.body = body.value; autoGrow(body); saveDraft(); updateNext(); });
+    body.maxLength = 6000;
+    window.addEventListener('resize', () => autoGrow(body));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => autoGrow(body));
+
+    radioGroup(byId('font-choices'), 'font', FONTS, state.font, (span, f) => {
+      span.innerHTML = '';
+      const sample = document.createElement('span');
+      sample.className = 'font-sample';
+      sample.style.fontFamily = f.css;
+      sample.textContent = 'Dear friend';
+      span.setAttribute('title', f.name);
+      const sr = document.createElement('span');
+      sr.className = 'sr-only'; sr.textContent = f.name;
+      span.append(sample, sr);
+    }, (id) => { state.font = id; refreshEditorStyle(); });
+
+    radioGroup(byId('ink-choices'), 'ink', INKS, state.ink, (span, i) => {
+      span.style.background = i.value;
+      span.title = i.name;
+      const sr = document.createElement('span');
+      sr.className = 'sr-only'; sr.textContent = i.name;
+      span.appendChild(sr);
+    }, (id) => { state.ink = id; refreshEditorStyle(); });
+
+    radioGroup(byId('paper-choices'), 'paper', PAPERS, state.paper,
+      (span, p) => { span.textContent = p.name; },
+      (id) => { state.paper = id; refreshEditorStyle(); });
+
+    radioGroup(byId('bg-choices'), 'bg', BGS, state.bg, (span, b) => {
+      span.style.background = b.value;
+      span.title = b.name;
+      const sr = document.createElement('span');
+      sr.className = 'sr-only'; sr.textContent = b.name;
+      span.appendChild(sr);
+    }, (id) => { state.bg = id; refreshEditorStyle(); });
+
+    radioGroup(byId('stamp-choices'), 'stamp', STAMPS, state.stamp, (span, s) => {
+      span.innerHTML = s.id ? stickerSvg(s.id) : '–';
+      span.title = s.name;
+      const sr = document.createElement('span');
+      sr.className = 'sr-only'; sr.textContent = s.name;
+      span.appendChild(sr);
+    }, (id) => { state.stamp = id; refreshEditorStyle(); });
+
+    wireDrop(editorRefs.paper, true);
+
+    // The buttons live outside the paper, so bind them only once.
+    if (!editorBound) {
+      editorBound = true;
+      byId('btn-add-photo').addEventListener('click', addCard);
+
+      byId('btn-clear').addEventListener('click', () => {
+        if (!window.confirm('Start over? This clears your current letter.')) return;
+        state = DEFAULTS();
+        saveDraft();
+        editorRefs = null;
+        byId('paper-mount').replaceChildren();
+        byId('share-box').hidden = true;
+        initEditor();
+        syncPageBg();
+        toast('Fresh page ready.');
+      });
+      byId('btn-next').addEventListener('click', goToEnvelope);
+      bindToolbar();
+    }
+
+    requestAnimationFrame(() => autoGrow(body));
+  }
+
+  /** "Send this letter" stays disabled until there is something to send. */
+  function updateNext() {
+    const b = byId('btn-next');
+    if (b) b.disabled = !state.body.trim();
+  }
+
+  function applyTemplate(t) {
+    if (state.body.trim() && !window.confirm('Replace what you have written with this template?')) return false;
+    state.to = t.to;
+    state.body = t.body;
+    editorRefs.to.value = t.to;
+    editorRefs.body.value = t.body;
+    autoGrow(editorRefs.body);
+    saveDraft();
+    updateNext();
+    return true;
+  }
+
+  /** Templates / paper / Aa open small popovers under the toolbar. */
+  function bindToolbar() {
+    const pops = Array.from(document.querySelectorAll('.popover'));
+    const buttons = Array.from(document.querySelectorAll('.tool[data-pop]'));
+    const closeAll = () => {
+      pops.forEach((p) => { p.hidden = true; });
+      buttons.forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    };
+    buttons.forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = byId(b.getAttribute('aria-controls'));
+      const opening = pop.hidden;
+      closeAll();
+      if (opening) { pop.hidden = false; b.setAttribute('aria-expanded', 'true'); }
+    }));
+    document.addEventListener('click', (e) => { if (!e.target.closest('.popover')) closeAll(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const open = pops.find((p) => !p.hidden);
+      if (!open) return;
+      closeAll();
+      const owner = buttons.find((b) => b.getAttribute('aria-controls') === open.id);
+      if (owner) owner.focus();
+    });
+
+    const list = byId('template-list');
+    TEMPLATES.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tpl';
+      b.textContent = t.name;
+      b.addEventListener('click', () => { if (applyTemplate(t)) closeAll(); });
+      list.appendChild(b);
+    });
+  }
+
+  function validateBeforeSend() {
+    if (!state.body.trim()) {
+      toast('Write something first, then create the link.');
+      if (editorRefs) editorRefs.body.focus();
+      return false;
+    }
+    return true;
+  }
+
+  /* ------------------------- Online storage (Supabase) -------------------- */
+  async function rpc(fn, args, ms = 15000) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        signal: ctl.signal,
+        // New-style "sb_publishable_" keys are not JWTs, so they go in `apikey` only.
+        headers: Object.assign(
+          { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+          SUPABASE_ANON_KEY.startsWith('sb_') ? {} : { Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+        ),
+        body: JSON.stringify(args)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.status === 204 ? null : await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** A random 10-character code (about 58 bits), so codes cannot be guessed. */
+  function newCode() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    const bytes = new Uint8Array(10);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (n) => alphabet[n % alphabet.length]).join('');
+  }
+
+  async function fetchLetter(code) {
+    if (!REMOTE) throw new Error('Online storage is not set up on this site.');
+    if (!/^[A-Za-z0-9]{8,16}$/.test(code)) throw new Error('Bad code');
+    const data = await rpc('get_letter', { p_code: code });
+    if (typeof data !== 'string' || !data) throw new Error('Letter not found');
+    return data;
+  }
+
+  let linkKind = 'long';   // 'short' (saved online) | 'long' (whole letter in the link) | 'fallback'
+
+  async function makeUrl() {
+    const token = await pack(state);
+    const base = location.href.split('#')[0];
+    linkKind = 'long';
+    if (REMOTE) {
+      if (token.length > MAX_REMOTE_CHARS) throw new Error('too-big');
+      try {
+        for (let attempt = 0; ; attempt++) {
+          const code = newCode();
+          try {
+            await rpc('save_letter', { p_code: code, p_data: token });
+            linkKind = 'short';
+            return `${base}#/s/${code}`;
+          } catch (err) {
+            // 409 = that code already exists (extremely unlikely): try one new code.
+            if (attempt >= 1 || !/409/.test(err.message)) throw err;
+          }
+        }
+      } catch (err) {
+        linkKind = 'fallback';   // could not reach the server: use the self-contained link
+      }
+    }
+    return `${base}#/l/${token}`;
+  }
+
+  async function createLink() {
+    if (!validateBeforeSend()) return;
+    const status = byId('send-status');
+    if (REMOTE && status) status.hidden = false;
+    try {
+      const url = await makeUrl();
+      byId('share-box').hidden = false;
+      byId('share-url').value = url;
+      byId('email-box').hidden = false;
+      updateMailLinks();
+      const note = byId('share-note');
+      if (linkKind === 'short') {
+        note.textContent = 'Anyone with this link can read the letter. It is saved online so the link stays short.';
+      } else if (linkKind === 'fallback') {
+        note.textContent = 'We could not save it online just now, so this link carries the whole letter and is long. It works, but some apps may cut it off. Go back and try again for a short link.';
+      } else if (url.length > 100000) {
+        note.textContent = 'This link is very long because of the photos. Some apps may cut it off, so try removing a photo.';
+      } else if (url.length > 8000) {
+        note.textContent = 'This link is on the long side. It works in browsers and most chat apps; some apps may shorten it.';
+      } else {
+        note.textContent = 'Anyone with this link can read the letter. It is not stored on any server.';
+      }
+      byId('share-url').focus();
+      byId('share-url').select();
+    } catch (err) {
+      toast(err.message === 'too-big'
+        ? 'That is too many photos for one letter. Remove a few and try again.'
+        : 'Could not create the link. Please try again.');
+    } finally {
+      if (status) status.hidden = true;
+    }
+  }
+
+  async function copyLink() {
+    const input = byId('share-url');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      toast('Link copied.');
+    } catch (_) {
+      input.select();
+      toast('Press Ctrl/Cmd + C to copy.');
+    }
+  }
+
+  async function nativeShare() {
+    try {
+      await navigator.share({ title: 'A letter for you', text: 'I wrote you a letter.', url: byId('share-url').value });
+    } catch (_) { /* user dismissed */ }
+  }
+
+  async function previewAsReader() {
+    if (!validateBeforeSend()) return;
+    location.hash = '#/l/' + (await pack(state));
+  }
+
+  /* ------------------------------ Envelope -------------------------------- */
+  const ENV_INK = '#2f2b4d';
+  const envStroke = `stroke="${ENV_INK}" stroke-width="6" stroke-linejoin="round"`;
+  const ENV_ART = {
+    back:  `<svg class="env-art" viewBox="0 0 400 250" aria-hidden="true"><g filter="url(#wobble)"><rect x="6" y="6" width="388" height="238" rx="4" fill="#efe4c8" ${envStroke}/></g></svg>`,
+    front: `<svg class="env-art" viewBox="0 0 400 250" aria-hidden="true"><g filter="url(#wobble)"><polygon points="6,6 200,126 394,6 394,244 6,244" fill="#fbf5df" ${envStroke}/></g></svg>`,
+    flap:  `<svg class="env-art" viewBox="0 0 400 130" aria-hidden="true"><g filter="url(#wobble)"><polygon points="6,6 394,6 200,126" fill="#f3e8cb" ${envStroke}/></g></svg>`
+  };
+
+  function stickerSvg(id) {
+    const s = find(STICKERS, id);
+    return `<svg viewBox="0 0 64 64" fill="none" stroke="${ENV_INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false">${s.svg}</svg>`;
+  }
+
+  /** "Dear Didu," -> "for Didu" */
+  function defaultEnvText(to) {
+    const name = (to || '').replace(/^\s*(dear|to)\s+/i, '').replace(/[,:;!\s]+$/, '').trim();
+    return name ? `for ${name}` : '';
+  }
+
+  /**
+   * Draw the hand-drawn envelope into `el`. Used by the customize screen
+   * (editable label, closed) and by the reader (animated, tap to open).
+   */
+  function renderEnvelope(el, { seal, text, editable, showTap = true }) {
+    el.innerHTML =
+      `<span class="env-back" aria-hidden="true">${ENV_ART.back}</span>` +
+      '<span class="env-card" aria-hidden="true"></span>' +
+      `<span class="env-front" aria-hidden="true">${ENV_ART.front}</span>` +
+      `<span class="env-flap" aria-hidden="true">${ENV_ART.flap}</span>` +
+      `<span class="env-seal" aria-hidden="true">${stickerSvg(seal)}</span>`;
+    if (editable) {
+      const label = document.createElement('input');
+      label.type = 'text';
+      label.className = 'env-text env-input';
+      label.value = text;
+      label.placeholder = 'for someone';
+      label.maxLength = 40;
+      label.autocomplete = 'off';
+      label.setAttribute('aria-label', 'Text written on the envelope');
+      label.addEventListener('input', () => { state.env = label.value; saveDraft(); });
+      el.appendChild(label);
+    } else {
+      if (text) {
+        const label = document.createElement('span');
+        label.className = 'env-text';
+        label.textContent = text;
+        el.appendChild(label);
+      }
+      if (showTap) {
+        const tap = document.createElement('span');
+        tap.className = 'env-tap';
+        tap.textContent = 'tap to open';
+        el.appendChild(tap);
+      }
+    }
+  }
+
+  let envReady = false;
+
+  function markSticker(scrollTo) {
+    const track = byId('sticker-track');
+    track.querySelectorAll('.sticker').forEach((b) => {
+      const on = b.dataset.id === state.seal;
+      b.setAttribute('aria-checked', String(on));
+      if (on && scrollTo) track.scrollLeft = b.offsetLeft - track.clientWidth / 2 + b.offsetWidth / 2;
+    });
+  }
+
+  function updateArrows() {
+    const t = byId('sticker-track');
+    byId('stk-prev').disabled = t.scrollLeft <= 2;
+    byId('stk-next').disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2;
+  }
+
+  function initEnvelopeView() {
+    if (envReady) return;
+    envReady = true;
+    const track = byId('sticker-track');
+    STICKERS.forEach((s) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sticker';
+      b.dataset.id = s.id;
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', s.name);
+      b.innerHTML = stickerSvg(s.id);
+      b.addEventListener('click', () => {
+        state.seal = s.id;
+        saveDraft();
+        markSticker(false);
+        const seal = $('.env-seal', byId('env-preview'));
+        seal.innerHTML = stickerSvg(s.id);
+        seal.classList.remove('pop');
+        void seal.offsetWidth;            // restart the little pop animation
+        seal.classList.add('pop');
+      });
+      track.appendChild(b);
+    });
+    const page = () => Math.max(120, track.clientWidth * 0.9);
+    byId('stk-prev').addEventListener('click', () => track.scrollBy({ left: -page(), behavior: 'smooth' }));
+    byId('stk-next').addEventListener('click', () => track.scrollBy({ left: page(), behavior: 'smooth' }));
+    track.addEventListener('scroll', updateArrows, { passive: true });
+    window.addEventListener('resize', updateArrows);
+
+    byId('btn-share').addEventListener('click', () => { location.hash = '#/send'; });
+  }
+
+  /* -------------------------------- Send --------------------------------- */
+  let sendReady = false;
+
+  /**
+   * Fill the "Open in Gmail" / "Email app" buttons. Nothing is sent from here:
+   * these open the person's own mail with the message already written.
+   */
+  function updateMailLinks() {
+    const url = byId('share-url').value;
+    if (!url) return;
+    const to = byId('mail-to').value.trim();
+    const validTo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) ? to : '';
+    const who = state.from.trim();
+    const subject = who ? `A letter from ${who}` : 'A letter for you';
+    const lines = [
+      'Hi,', '',
+      'I wrote you a letter. Open the envelope here:', '',
+      url, '',
+      who ? `With love,\n${who}` : 'With love'
+    ];
+    const body = lines.join('\n');
+    byId('btn-gmail').href = 'https://mail.google.com/mail/?view=cm&fs=1'
+      + (validTo ? `&to=${encodeURIComponent(validTo)}` : '')
+      + `&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    byId('btn-mailto').href = `mailto:${validTo}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
+
+    const note = byId('mail-note');
+    if (to && !validTo) note.textContent = 'That email address does not look right yet. You can still type it in your mail app.';
+    else if (url.length > 1800) note.textContent = 'Your link is long (photos make it longer), so some email apps may cut it off. If that happens, use Copy above and paste the link into the email.';
+    else note.textContent = 'This opens your own email with the message already written. You press Send there.';
+  }
+
+  function initSendView() {
+    if (sendReady) return;
+    sendReady = true;
+    byId('mail-to').addEventListener('input', updateMailLinks);
+    byId('btn-copy').addEventListener('click', copyLink);
+    byId('btn-native-share').addEventListener('click', nativeShare);
+    byId('btn-preview').addEventListener('click', previewAsReader);
+    if (navigator.share) byId('btn-native-share').hidden = false;
+  }
+
+  /* ----------------------- Step badge (write / envelope / send) ----------- */
+  const FLOW = {
+    write:    { n: 1, name: 'Write',    back: '#/' },
+    envelope: { n: 2, name: 'Envelope', back: '#/write' },
+    send:     { n: 3, name: 'Send',     back: '#/envelope' }
+  };
+
+  function setFlow(name) {
+    const bar = byId('flow-bar');
+    const f = FLOW[name];
+    bar.hidden = !f;
+    if (!f) return;
+    byId('flow-back').href = f.back;
+    byId('step-label').textContent = `Step ${f.n} of 3 · ${f.name}`;
+    byId('step-dots').querySelectorAll('i').forEach((dot, i) => {
+      dot.className = i === f.n - 1 ? 'on' : (i < f.n - 1 ? 'done' : '');
+    });
+  }
+
+  function refreshEnvelopePreview() {
+    renderEnvelope(byId('env-preview'), { seal: state.seal, text: state.env || defaultEnvText(state.to), editable: true });
+    byId('share-box').hidden = true;
+    markSticker(true);
+    updateArrows();
+  }
+
+  function goToEnvelope() {
+    if (!validateBeforeSend()) return;
+    location.hash = '#/envelope';
+  }
+
+  /* -------------------------------- Home ---------------------------------
+     The heading types a phrase, holds it, deletes it, then types the next one.
+     The envelope's sticker changes with every phrase. */
+  const PHRASES = [
+    'some things you can’t just text',
+    'texts get left on read. letters don’t.',
+    'A random “Thinking of you”',
+    'A birthday letter',
+    'Mother’s Day',
+    'To ur childhood best friends',
+    'Will You Be My Valentine?',
+    'Missing you',
+    'Sending a digital hug',
+    'Memory Time Capsule'
+  ];
+  let typer = null;
+
+  function stopTyper() {
+    if (typer) { clearTimeout(typer.t); typer = null; }
+  }
+
+  function startTyper() {
+    stopTyper();
+    const el = byId('typed');
+    const env = byId('home-envelope');
+    if (!env.firstChild) renderEnvelope(env, { seal: 'bear', text: '', editable: false, showTap: false });
+
+    // Reduced motion: show the first phrase and leave it alone.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.textContent = PHRASES[0];
+      $('.caret', byId('home-title')).hidden = true;
+      return;
+    }
+
+    let phrase = 0, n = 0, dir = 1;
+    let sticker = Math.max(0, STICKERS.findIndex((s) => s.id === 'bear'));
+    const run = { t: 0 };
+    typer = run;
+
+    const swapSticker = () => {
+      sticker = (sticker + 1) % STICKERS.length;
+      const seal = $('.env-seal', env);
+      if (!seal) return;
+      seal.innerHTML = stickerSvg(STICKERS[sticker].id);
+      seal.classList.remove('pop');
+      void seal.offsetWidth;
+      seal.classList.add('pop');
+    };
+
+    const step = () => {
+      if (typer !== run) return;
+      const full = PHRASES[phrase];
+      let wait;
+      if (dir === 1) {
+        n++;
+        el.textContent = full.slice(0, n);
+        if (n === full.length) { dir = -1; wait = 1900; }       // hold the finished phrase
+        else wait = 55 + Math.random() * 55;                     // uneven, human typing speed
+      } else {
+        n--;
+        el.textContent = full.slice(0, n);
+        if (n === 0) { dir = 1; phrase = (phrase + 1) % PHRASES.length; wait = 380; swapSticker(); }
+        else wait = 24;
+      }
+      run.t = setTimeout(step, wait);
+    };
+    step();
+  }
+
+  /* ------------------------------- Reader --------------------------------- */
+  let readerRun = 0;
+
+  /** `source` is a link token, or a function that fetches one (short links). */
+  async function showReader(source) {
+    const run = ++readerRun;
+    const envelope = byId('envelope');
+    const mount = byId('read-mount');
+    const cta = byId('reader-cta');
+    const status = byId('read-status');
+    const loading = typeof source === 'function';
+    mount.hidden = true; cta.hidden = true; mount.replaceChildren();
+    envelope.hidden = true;
+    status.hidden = !loading;
+    envelope.classList.remove('opening', 'gone');
+    envelope.removeAttribute('aria-disabled');
+
+    let letter;
+    try {
+      letter = await unpack(loading ? await source() : source);
+    } catch (err) {
+      if (run !== readerRun) return;
+      status.hidden = true;
+      toast(loading
+        ? "We couldn't load this letter. Check your internet and try the link again."
+        : "That letter couldn't be opened. The link may be incomplete.");
+      location.hash = '#/';
+      return;
+    }
+    if (run !== readerRun) return;   // the person already went somewhere else
+    status.hidden = true;
+    envelope.hidden = false;
+
+    document.body.dataset.bg = letter.bg;
+    const envText = letter.env || defaultEnvText(letter.to) || 'for you';
+    renderEnvelope(envelope, { seal: letter.seal, text: envText, editable: false });
+    envelope.setAttribute('aria-label', `Open the envelope, ${envText}`);
+
+    envelope.onclick = () => {
+      if (envelope.classList.contains('opening')) return;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Reveals the full letter once the envelope has finished its animation.
+      const reveal = () => {
+        envelope.classList.add('gone');
+        setTimeout(() => {
+          envelope.hidden = true;
+          const { paper } = buildPaper(letter, false, letter.date);
+          mount.appendChild(paper);
+          mount.hidden = false;
+          cta.hidden = false;
+          paper.setAttribute('tabindex', '-1');
+          paper.focus({ preventScroll: true });
+          mount.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        }, reduce ? 0 : 380);
+      };
+
+      envelope.classList.add('opening');
+      envelope.setAttribute('aria-disabled', 'true');
+      // Seal pop (0.4s) -> flap (0.3s + 0.75s) -> card rise (0.95s + 0.85s) -> reveal.
+      setTimeout(reveal, reduce ? 0 : 1950);
+    };
+    envelope.focus({ preventScroll: true });
+  }
+
+  /* ------------------------------- Router --------------------------------- */
+  const views = { home: byId('view-home'), write: byId('view-write'), envelope: byId('view-envelope'), send: byId('view-send'), read: byId('view-read') };
+
+  function show(name, title) {
+    Object.entries(views).forEach(([k, el]) => { el.hidden = k !== name; });
+    document.title = title;
+    document.body.dataset.view = name;
+    if (name !== 'home') stopTyper();
+    setFlow(name);
+    window.scrollTo(0, 0);
+    byId('nav-write').hidden = name === 'write';
+  }
+
+  function route() {
+    const hash = location.hash || '#/';
+    if (hash.startsWith('#/s/')) {
+      show('read', 'A letter for you — Dearly');
+      const code = hash.slice(4);
+      showReader(() => fetchLetter(code));
+    } else if (hash.startsWith('#/l/')) {
+      show('read', 'A letter for you — Dearly');
+      showReader(hash.slice(4));
+    } else if (hash === '#/send') {
+      if (!state.body.trim()) { toast('Write your letter first.'); location.hash = '#/write'; return; }
+      syncPageBg();
+      show('send', 'Send your letter — Dearly');
+      initSendView();
+      renderEnvelope(byId('send-env'), { seal: state.seal, text: state.env || defaultEnvText(state.to), editable: false, showTap: false });
+      byId('share-box').hidden = true;
+      byId('email-box').hidden = true;
+      createLink();
+    } else if (hash === '#/envelope') {
+      if (!state.body.trim()) { toast('Write your letter first.'); location.hash = '#/write'; return; }
+      syncPageBg();
+      show('envelope', 'Customize your envelope — Dearly');
+      initEnvelopeView();
+      refreshEnvelopePreview();
+      byId('main').focus({ preventScroll: true });
+    } else if (hash === '#/write') {
+      syncPageBg();
+      show('write', 'Write a letter — Dearly');
+      initEditor();
+      updateNext();
+      byId('main').focus({ preventScroll: true });
+      autoGrow(editorRefs.body);
+    } else {
+      document.body.dataset.bg = 'rose';
+      show('home', 'Dearly — Write an Online Letter');
+      startTyper();
+      byId('main').focus({ preventScroll: true });
+    }
+  }
+
+  byId('site-footer').textContent = REMOTE
+    ? 'Made with care. Your letter is saved online so its link stays short.'
+    : 'Made with care. Letters live inside their links; nothing is stored on a server.';
+
+  window.addEventListener('hashchange', route);
+  route();
+})();
+
+</script>
+</body>
+</html>
